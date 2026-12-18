@@ -49,20 +49,6 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include <time.h>
 
 
-// the x86 assembly paths (Q_ftol, BoxOnPlaneSide): MSVC for 32-bit x86 only (q_platform.h); every other build takes the
-// C paths, Clang (clang-cl, for clang-tidy) too, as it cannot parse them
-#if KP_MSVC_X86 && !defined C_ONLY && !defined __clang__
-#define id386	1
-#else
-#define id386	0
-#endif
-
-#if defined _M_ALPHA && !defined C_ONLY
-#define idaxp	1
-#else
-#define idaxp	0
-#endif
-
 typedef unsigned char 		byte;
 typedef enum {false, true}	qboolean;
 
@@ -162,11 +148,7 @@ extern vec3_t vec3_origin;
 //float Q_fabs (float f);
 //#define	fabs(f) Q_fabs(f)
 // float to integer, rounded to nearest (the FPU's mode), not truncated: callers rely on the rounding
-#if id386
-extern long Q_ftol( float f );
-#else
 #define Q_ftol( f ) lrintf (f)
-#endif
 
 void vectoangles (vec3_t value1, vec3_t angles);
 
@@ -228,6 +210,8 @@ static inline int AngleToInt(double v)
 float LerpAngle (float a1, float a2, float frac);
 float AngleDiff (float a2, float a1);
 
+// BoxOnPlaneSide with the axial case inline: a plane of type 0, 1 or 2 is taken as the plane of that axis facing +axis,
+// and its normal is not read
 #define BOX_ON_PLANE_SIDE(emins, emaxs, p)	\
 	(((p)->type < 3)?						\
 	(										\
@@ -452,7 +436,6 @@ COLLISION DETECTION
 
 
 // plane_t structure
-// !!! if this is changed, it must be changed in asm code too !!!
 typedef struct cplane_s
 {
 	vec3_t	normal;
@@ -465,16 +448,6 @@ typedef struct cplane_s
 	byte	spec_render;				// specular: draw the front side
 	byte	spec_render_back;			// specular: draw the back side
 } cplane_t;
-
-// structure offset for asm code
-#define CPLANE_NORMAL_X			0
-#define CPLANE_NORMAL_Y			4
-#define CPLANE_NORMAL_Z			8
-#define CPLANE_DIST				12
-#define CPLANE_TYPE				16
-#define CPLANE_SIGNBITS			17
-#define CPLANE_PAD0				18
-#define CPLANE_PAD1				19
 
 typedef struct cmodel_s
 {

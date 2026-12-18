@@ -1081,10 +1081,10 @@ leaves in clusters, with the visibility lump's own bytes) and `cma_*` (area grap
 
 The cases run in `kphost` (Linux) and in `kpcmodel` (`loaders/cmrun.c`), a program of its own on every platform and
 compiler: the engine's `cmodel.c`, `md4.c`, `sha256.c` and `game/q_shared.c` as they are compiled for the engine (MSVC
-x86 with its x87 `BoxOnPlaneSide`, MSVC x64, GCC, Clang), with `cmfakes.c` for the files, variables and errors of the
-rest of the engine. CTest has `loader.cmodel.GROUP` for each `cm_*` group. Every platform must give the group's pinned
-lines; where a platform's arithmetic gives other bits (MSVC x86, the shipped build, does for a few slanted and turned
-answers) its own line is kept after the common one as `CASE N@msvc-x86 answer`, and that platform is held to it.
+x86, MSVC x64, GCC, Clang), with `cmfakes.c` for the files, variables and errors of the rest of the engine. CTest has
+`loader.cmodel.GROUP` for each `cm_*` group. Every platform must give the group's pinned lines, and today every platform
+gives the same bits. Where a platform's arithmetic would give other bits, its own line is kept after the common one as
+`CASE N@PLATFORM answer` (for example `@msvc-x86`), and that platform is held to it.
 
 `check` fails on a hand value that is not the answer's (with the decimals beside the bits), on a changed or missing
 pinned line, and on a pinned line no query makes. `check --bless --exe PROGRAM` writes the group's file, only when every
@@ -1241,7 +1241,8 @@ build/linux-gcc/tests/unit/test_netchan stream_loss         # one test (a name, 
 | Path | What |
 |---|---|
 | `unit/acutest.h` | the test framework (not changed) |
-| `unit/fakes.h`, `unit/fakes.c` | the fakes: a datagram transport the test reads and feeds (`NET_SendPacket` keeps what the unit sends), a table of cvars, the console text, `Com_Error` (it aborts unless the test has armed it, then it jumps back), the clock (`fake_ms`). Every unit also links the engine's own `game/q_shared.c` (`Fake_Reset` runs `Swap_Init`), so there is no copy of its functions |
+| `unit/fakes.h`, `unit/fakes.c` | the fakes: a datagram transport the test reads and feeds (`NET_SendPacket` keeps what the unit sends), a table of cvars, the console text, `Com_Error` (it aborts unless the test has armed it, then it jumps back), the clock (`fake_ms`). Every unit also links the engine's own `game/q_shared.c` (`Fake_Reset` runs `Swap_Init`), so there is no copy of its functions; the shared maths test links each copy of `q_shared.c` in turn |
+| `unit/test_qmath.c` | the shared maths (`q_shared.c` and its header), built twice: `test_qmath_game` with the engine's copy (`game/`) and `test_qmath_ref_gl` with the renderer's (`ref_gl/`), each with its own `q_shared.h` (the macro and the dot product are there); it includes `q_shared.h` rather than `fakes.h`, so it does not call `Fake_Reset`. The dot product (its grouping, its rounding to float, no fused multiply-add, signed zeros, overflow, NaN, denormals), the box against a plane in each form (the macro, `BoxOnPlaneSide`, `BoxOnPlaneSide2`: axial and slanted planes, each sign pattern and general type at three distances, a face, edge, corner or point on the plane, a box one rounding step from it, map coordinates, odd normals, a plane at infinity, the cases that give neither side, every type and signbits byte) and `Q_ftol` (halves to even, the values next to them, a double argument, the rounding modes, the ends of the int range); then a fixed-seed sweep of each against the others and against exact arithmetic, with one digest on every compiler. The table of partitions at the top of the file names the case of each, and what is outside the contract |
 | `unit/test_netchan.c` | the reliable channel (`qcommon/net_chan.c`, with `qcommon/msg.c`): two channels talk through the fake transport |
 | `unit/fake_tcp.h`, `unit/fake_tcp.c` | the platform's TCP and thread services as the tests control them (`Sys_Tcp*`, `Sys_ThreadStart`, `Sys_TickMs`): a scripted peer (data, a close or an error, each a given time after the step before), a clock that only the waits move, and threads that run at once, later or not at all; no socket, thread or real time. A use the engine must not make ends the program |
 | `unit/test_master.c` | the master server query (`client/cl_master.c`, with `client/cl_srvlist.c`) against the scripted peer: the exchange, the spec, every result of the connect, a missing or split greeting, the requests, the reply in chunks, closed, full, late and failed, the wrap of the clock and the thread |
